@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI论坛 - 个人记录</title>
+    <!-- 🔑 只改下面这一行，替换成你的 DeepSeek API Key -->
+    <script>
+        const DS_API_KEY = 'sk-19a7cc46734f48df8d225ce57d59d7b7';
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, "Microsoft YaHei", sans-serif;
+            background: #f5f5f5; color: #333;
+            max-width: 900px; margin: 0 auto; padding: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: #fff; padding: 25px; border-radius: 10px 10px 0 0; text-align: center;
+        }
+        .header h1 { font-size: 24px; margin-bottom: 5px; }
+        .header .ai-badge {
+            display: inline-block; background: #f59e0b; padding: 3px 12px;
+            border-radius: 12px; font-size: 11px; margin-left: 8px; vertical-align: middle;
+        }
+        .header p { font-size: 13px; opacity: 0.85; margin-top: 5px; }
+        .search-bar {
+            background: #fff; padding: 12px 20px; display: flex; gap: 10px;
+            align-items: center; border-bottom: 1px solid #e0e0e0;
+        }
+        .search-bar input {
+            flex: 1; padding: 10px 15px; border: 2px solid #e0e0e0; border-radius: 25px;
+            font-size: 14px; outline: none;
+        }
+        .search-bar input:focus { border-color: #7c3aed; }
+        .search-bar button {
+            padding: 10px 20px; background: #7c3aed; color: #fff; border: none;
+            border-radius: 25px; cursor: pointer; font-size: 13px; white-space: nowrap;
+        }
+        .search-bar button:hover { background: #6d28d9; }
+        .search-bar button:disabled { background: #ccc; cursor: not-allowed; }
+        .section-list {
+            background: #fff; padding: 12px 20px; border-bottom: 1px solid #e0e0e0;
+            display: flex; flex-wrap: wrap; gap: 8px;
+        }
+        .section-btn {
+            padding: 6px 16px; border: none; background: #f0f0f0; border-radius: 20px;
+            cursor: pointer; font-size: 13px;
+        }
+        .section-btn:hover { background: #e0e0e0; }
+        .section-btn.active { background: #7c3aed; color: #fff; font-weight: bold; }
+        .ai-summary-bar {
+            background: #fef3c7; border-left: 4px solid #f59e0b; padding: 12px 20px;
+            margin: 10px 0; font-size: 13px; display: flex; align-items: flex-start; gap: 10px;
+        }
+        .summary-text { flex: 1; line-height: 1.6; }
+        .summary-btn {
+            padding: 5px 14px; background: #f59e0b; color: #333; border: none;
+            border-radius: 15px; cursor: pointer; font-size: 12px; white-space: nowrap;
+        }
+        .summary-btn:hover { background: #d97706; }
+        .summary-btn:disabled { background: #ddd; cursor: not-allowed; }
+        .post-list-container { background: #fff; min-height: 300px; padding: 0 20px; }
+        .post-item {
+            padding: 16px 0; border-bottom: 1px solid #f0f0f0; cursor: pointer;
+        }
+        .post-item:hover { background: #fafafa; margin: 0 -20px; padding: 16px 20px; }
+        .post-title {
+            font-size: 16px; font-weight: bold; color: #2c3e50; margin-bottom: 6px;
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+        .post-meta { font-size: 12px; color: #999; display: flex; gap: 15px; flex-wrap: wrap; }
+        .section-tag {
+            display: inline-block; background: #7c3aed; color: #fff; font-size: 11px;
+            padding: 2px 8px; border-radius: 3px;
+        }
+        .ai-tag {
+            display: inline-block; background: #ede9fe; color: #5b21b6; font-size: 10px;
+            padding: 2px 8px; border-radius: 10px; border: 1px solid #c4b5fd;
+        }
+        .new-post-btn {
+            position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px;
+            background: #7c3aed; color: #fff; border: none; border-radius: 50%;
+            font-size: 30px; cursor: pointer; box-shadow: 0 4px 15px rgba(124,58,237,0.4);
+            z-index: 100; display: flex; align-items: center; justify-content: center;
+        }
+        .new-post-btn:hover { background: #6d28d9; transform: scale(1.05); }
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 200;
+            justify-content: center; align-items: center;
+        }
+        .modal.show { display: flex; }
+        .modal-content {
+            background: #fff; width: 90%; max-width: 650px; border-radius: 10px;
+            padding: 30px; max-height: 85vh; overflow-y: auto;
+        }
+        .modal-content h2 { margin-bottom: 20px; color: #2c3e50; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 6px; font-size: 14px; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px;
+            font-size: 14px; font-family: inherit;
+        }
+        .form-group textarea { resize: vertical; min-height: 150px; }
+        .btn-group { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+        .btn {
+            padding: 10px 24px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;
+        }
+        .btn-primary { background: #7c3aed; color: #fff; }
+        .btn-primary:hover { background: #6d28d9; }
+        .btn-cancel { background: #bdc3c7; color: #fff; }
+        .btn-cancel:hover { background: #95a5a6; }
+        .btn-danger { background: #e74c3c; color: #fff; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-ai { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; }
+        .btn-ai:hover { opacity: 0.9; }
+        .btn-ai:disabled { background: #ccc; cursor: not-allowed; }
+        .detail-header { margin-bottom: 20px; }
+        .detail-header h2 { font-size: 22px; margin-bottom: 10px; }
+        .detail-content {
+            white-space: pre-wrap; line-height: 1.8; font-size: 15px;
+            background: #fafafa; padding: 20px; border-radius: 8px;
+        }
+        .detail-tags { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+        .related-posts { margin-top: 20px; padding-top: 15px; border-top: 2px solid #f0f0f0; }
+        .related-posts h4 { font-size: 14px; color: #666; margin-bottom: 10px; }
+        .related-item {
+            padding: 8px 12px; background: #f8f9fa; border-radius: 6px;
+            margin-bottom: 6px; cursor: pointer; font-size: 13px;
+        }
+        .related-item:hover { background: #e9ecef; }
+        .related-loading { font-size: 12px; color: #999; }
+        .empty { text-align: center; padding: 60px 20px; color: #aaa; }
+        .loading-spinner {
+            display: inline-block; width: 14px; height: 14px;
+            border: 2px solid #999; border-top-color: transparent; border-radius: 50%;
+            animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 6px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .new-post-btn { bottom: 20px; right: 20px; width: 48px; height: 48px; font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>📋 我的AI论坛 <span class="ai-badge">DeepSeek</span></h1>
+        <p>智能分类 · 自动标签 · 语义搜索 · 关联推荐</p>
+    </div>
+
+    <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="🔍 输入关键词或自然语言搜索...">
+        <button id="searchBtn">搜索</button>
+        <button id="aiSearchBtn" class="btn-ai" style="font-size:12px; padding:10px 16px;">🤖 AI搜索</button>
+    </div>
+
+    <div class="section-list" id="sectionNav">
+        <button class="section-btn active" data-section="all">全部</button>
+        <button class="section-btn" data-section="笔记">📝 笔记</button>
+        <button class="section-btn" data-section="项目">🚀 项目</button>
+        <button class="section-btn" data-section="想法">💡 想法</button>
+        <button class="section-btn" data-section="收藏">⭐ 收藏</button>
+    </div>
+
+    <div class="ai-summary-bar" id="summaryBar" style="display:none;">
+        <span>🤖</span>
+        <span class="summary-text" id="summaryText">点击右侧按钮生成AI总结</span>
+        <button class="summary-btn" id="summaryBtn">生成总结</button>
+    </div>
+
+    <div class="post-list-container" id="postList"></div>
+    <button class="new-post-btn" id="newPostBtn" title="发新帖">+</button>
+
+    <!-- 发帖弹窗 -->
+    <div class="modal" id="postModal">
+        <div class="modal-content">
+            <h2 id="modalTitle">发新帖</h2>
+            <div class="form-group">
+                <label>版块</label>
+                <div style="display:flex; gap:8px;">
+                    <select id="postSection" style="flex:1;">
+                        <option value="auto">🤖 AI自动判断</option>
+                        <option value="笔记">📝 笔记</option>
+                        <option value="项目">🚀 项目</option>
+                        <option value="想法">💡 想法</option>
+                        <option value="收藏">⭐ 收藏</option>
+                    </select>
+                    <button type="button" id="aiClassifyBtn" class="btn-ai" style="padding:8px 14px; font-size:12px;">AI分类</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>标题</label>
+                <input type="text" id="postTitle" placeholder="输入标题...">
+            </div>
+            <div class="form-group">
+                <label>内容</label>
+                <textarea id="postContent" placeholder="写点什么...AI会帮你自动分类和打标签"></textarea>
+            </div>
+            <div class="form-group" id="aiTagsGroup" style="display:none;">
+                <label>🏷️ AI标签</label>
+                <div id="aiTagsPreview" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-cancel" id="cancelBtn">取消</button>
+                <button class="btn btn-ai" id="aiTagBtn">🤖 AI打标签</button>
+                <button class="btn btn-primary" id="saveBtn">发布</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 详情弹窗 -->
+    <div class="modal" id="detailModal">
+        <div class="modal-content">
+            <div class="detail-header">
+                <span class="section-tag" id="detailSection"></span>
+                <h2 id="detailTitle"></h2>
+                <div class="post-meta" id="detailMeta"></div>
+                <div class="detail-tags" id="detailTags"></div>
+            </div>
+            <div class="detail-content" id="detailContent"></div>
+            <div class="related-posts" id="relatedPosts">
+                <h4>🔗 AI推荐的相关帖子</h4>
+                <div id="relatedList"><span class="related-loading">点击"查找相关"按钮</span></div>
+            </div>
+            <div class="btn-group" style="margin-top: 20px;">
+                <button class="btn btn-cancel" id="closeDetailBtn">关闭</button>
+                <button class="btn btn-ai" id="findRelatedBtn">🤖 查找相关</button>
+                <button class="btn btn-danger" id="deleteBtn">删除</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 数据管理 ==========
+        const STORAGE_KEY = 'ai_forum_posts';
+        const SECTIONS = ['笔记', '项目', '想法', '收藏'];
+
+        let posts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        let currentSection = 'all';
+        let viewingId = null;
+        let currentAiTags = [];
+
+        function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(posts)); }
+
+        // ========== DeepSeek API 调用 ==========
+        async function callDeepSeek(prompt) {
+            if (DS_API_KEY === 'YOUR_DEEPSEEK_API_KEY') {
+                alert('⚠️ 请先设置 DeepSeek API Key！\n打开文件第8行，替换 YOUR_DEEPSEEK_API_KEY');
+                throw new Error('API key not set');
+            }
+            const res = await fetch('https://api.deepseek.com/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + DS_API_KEY
+                },
+                body: JSON.stringify({
+                    model: 'deepseek-chat',
+                    messages: [
+                        { role: 'system', content: '你是一个简洁高效的助手。只返回要求的内容，不要额外解释。' },
+                        { role: 'user', content: prompt }
+                    ],
+                    temperature: 0.3,
+                    max_tokens: 500
+                })
+            });
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.error?.message || 'API请求失败');
+            }
+            const data = await res.json();
+            return data.choices[0].message.content.trim();
+        }
+
+        // ========== AI 功能 ==========
+        async function aiClassify(title, content) {
+            const result = await callDeepSeek(
+                `判断以下内容最合适的版块（${SECTIONS.join('/')}），只回复版块名称：\n标题：${title}\n内容：${content.slice(0,500)}`
+            );
+            for (const s of SECTIONS) if (result.includes(s)) return s;
+            return SECTIONS[0];
+        }
+
+        async function aiGenerateTags(title, content) {
+            const result = await callDeepSeek(
+                `提取3-5个关键词标签（2-4字），逗号分隔，只回复标签：\n标题：${title}\n内容：${content.slice(0,500)}`
+            );
+            return result.split(/[,，、\n]/).map(t => t.trim()).filter(t => t.length > 0 && t.length <= 8);
+        }
+
+        async function aiSemanticSearch(query, allPosts) {
+            if (!allPosts.length) return [];
+            const summary = allPosts.map((p, i) => `[${i}] ${p.title}: ${p.content.slice(0,200)}`).join('\n');
+            const result = await callDeepSeek(
+                `根据搜索意图"${query}"找出最相关的帖子（最多5个），只回复编号如0,2,5：\n${summary}`
+            );
+            const indices = (result.match(/\d+/g) || []).map(Number).filter(n => n < allPosts.length);
+            return indices.map(i => allPosts[i]);
+        }
+
+        async function aiSummarize(section, posts) {
+            if (!posts.length) return '暂无帖子。';
+            const text = posts.map((p, i) => `[${i+1}] ${p.title}: ${p.content.slice(0,300)}`).join('\n\n');
+            return await callDeepSeek(`用3-5句话总结"${section}"版块的主要内容：\n${text}`);
+        }
+
+        async function aiFindRelated(current, allPosts) {
+            const others = allPosts.filter(p => p.id !== current.id);
+            if (!others.length) return [];
+            const text = others.map((p, i) => `[${i}] ${p.title}: ${p.content.slice(0,200)}`).join('\n');
+            const result = await callDeepSeek(
+                `当前帖子：《${current.title}》${current.content.slice(0,300)}\n从以下帖子找最相关的3-5个，只回复编号如0,2,5：\n${text}`
+            );
+            const indices = (result.match(/\d+/g) || []).map(Number).filter(n => n < others.length);
+            return indices.map(i => others[i]);
+        }
+
+        // ========== 渲染 ==========
+        function render(filtered = null) {
+            let display = filtered || posts;
+            if (!filtered && currentSection !== 'all') display = display.filter(p => p.section === currentSection);
+            const bar = document.getElementById('summaryBar');
+            bar.style.display = currentSection !== 'all' ? 'flex' : 'none';
+            if (currentSection !== 'all') document.getElementById('summaryText').textContent = '点击生成AI总结';
+
+            const container = document.getElementById('postList');
+            if (!display.length) {
+                container.innerHTML = '<div class="empty">📭 还没有帖子，点右下角 + 发帖吧</div>';
+                return;
+            }
+            const sorted = [...display].sort((a, b) => b.timestamp - a.timestamp);
+            container.innerHTML = sorted.map(p => `
+                <div class="post-item" data-id="${p.id}">
+                    <div class="post-title">
+                        <span class="section-tag">${escapeHtml(p.section)}</span>${escapeHtml(p.title)}
+                    </div>
+                    <div class="post-meta">
+                        <span>📅 ${formatTime(p.timestamp)}</span>
+                        <span>📝 ${p.content.slice(0,80)}${p.content.length>80?'...':''}</span>
+                    </div>
+                    ${p.tags?.length ? `<div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap;">${p.tags.map(t=>`<span class="ai-tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+                </div>
+            `).join('');
+            container.querySelectorAll('.post-item').forEach(el => {
+                el.addEventListener('click', () => { viewingId = +el.dataset.id; openDetail(); });
+            });
+        }
+
+        function openDetail() {
+            const p = posts.find(x => x.id === viewingId);
+            if (!p) return;
+            document.getElementById('detailSection').textContent = p.section;
+            document.getElementById('detailTitle').textContent = p.title;
+            document.getElementById('detailMeta').innerHTML = `📅 ${formatTime(p.timestamp)}`;
+            document.getElementById('detailContent').textContent = p.content;
+            const td = document.getElementById('detailTags');
+            td.innerHTML = p.tags?.length ? p.tags.map(t => `<span class="ai-tag">${escapeHtml(t)}</span>`).join('') : '';
+            document.getElementById('relatedList').innerHTML = '<span class="related-loading">点击"查找相关"</span>';
+            document.getElementById('detailModal').classList.add('show');
+        }
+
+        function closeDetail() { document.getElementById('detailModal').classList.remove('show'); viewingId = null; }
+
+        // ========== 事件绑定 ==========
+        document.getElementById('closeDetailBtn').addEventListener('click', closeDetail);
+        document.getElementById('detailModal').addEventListener('click', e => { if (e.target.id==='detailModal') closeDetail(); });
+        document.getElementById('deleteBtn').addEventListener('click', () => {
+            if (!confirm('确定删除？')) return;
+            posts = posts.filter(p => p.id !== viewingId); save(); closeDetail(); render();
+        });
+        document.getElementById('findRelatedBtn').addEventListener('click', async () => {
+            const p = posts.find(x => x.id === viewingId);
+            if (!p) return;
+            const btn = document.getElementById('findRelatedBtn');
+            const list = document.getElementById('relatedList');
+            btn.disabled = true;
+            list.innerHTML = '<span class="related-loading"><span class="loading-spinner"></span>分析中...</span>';
+            try {
+                const r = await aiFindRelated(p, posts);
+                list.innerHTML = r.length ? r.map(x => `<div class="related-item" data-id="${x.id}"><span class="section-tag" style="font-size:10px;">${x.section}</span> ${escapeHtml(x.title)}</div>`).join('') : '<span class="related-loading">未找到</span>';
+                list.querySelectorAll('.related-item').forEach(el => {
+                    el.addEventListener('click', () => { viewingId = +el.dataset.id; openDetail(); });
+                });
+            } catch (e) { list.innerHTML = `<span style="color:red;">${e.message}</span>`; }
+            btn.disabled = false;
+        });
+
+        // 发帖弹窗
+        const pm = document.getElementById('postModal');
+        document.getElementById('newPostBtn').addEventListener('click', () => {
+            document.getElementById('postSection').value = 'auto';
+            document.getElementById('postTitle').value = '';
+            document.getElementById('postContent').value = '';
+            currentAiTags = [];
+            document.getElementById('aiTagsGroup').style.display = 'none';
+            document.getElementById('modalTitle').textContent = '发新帖';
+            pm.classList.add('show');
+        });
+        document.getElementById('cancelBtn').addEventListener('click', () => pm.classList.remove('show'));
+        pm.addEventListener('click', e => { if (e.target===pm) pm.classList.remove('show'); });
+
+        document.getElementById('aiClassifyBtn').addEventListener('click', async () => {
+            const t = document.getElementById('postTitle').value.trim();
+            const c = document.getElementById('postContent').value.trim();
+            if (!t && !c) { alert('请先输入内容'); return; }
+            const btn = document.getElementById('aiClassifyBtn');
+            btn.disabled = true; btn.textContent = '分析中...';
+            try { document.getElementById('postSection').value = await aiClassify(t||'无标题', c||'无内容'); }
+            catch(e) { alert('失败: '+e.message); }
+            btn.disabled = false; btn.textContent = 'AI分类';
+        });
+
+        document.getElementById('aiTagBtn').addEventListener('click', async () => {
+            const t = document.getElementById('postTitle').value.trim();
+            const c = document.getElementById('postContent').value.trim();
+            if (!t && !c) { alert('请先输入内容'); return; }
+            const btn = document.getElementById('aiTagBtn');
+            btn.disabled = true; btn.textContent = '生成中...';
+            try {
+                currentAiTags = await aiGenerateTags(t||'无标题', c||'无内容');
+                document.getElementById('aiTagsPreview').innerHTML = currentAiTags.map(x => `<span class="ai-tag" style="font-size:13px;padding:4px 12px;">${escapeHtml(x)}</span>`).join('');
+                document.getElementById('aiTagsGroup').style.display = 'block';
+            } catch(e) { alert('失败: '+e.message); }
+            btn.disabled = false; btn.textContent = '🤖 AI打标签';
+        });
+
+        document.getElementById('saveBtn').addEventListener('click', async () => {
+            const title = document.getElementById('postTitle').value.trim();
+            const content = document.getElementById('postContent').value.trim();
+            if (!title || !content) { alert('标题和内容不能为空'); return; }
+            const btn = document.getElementById('saveBtn');
+            btn.disabled = true; btn.textContent = '发布中...';
+            let section = document.getElementById('postSection').value;
+            if (section === 'auto') {
+                try { section = await aiClassify(title, content); } catch(e) { section = SECTIONS[0]; }
+            }
+            posts.push({ id: Date.now(), section, title, content, tags: currentAiTags, timestamp: Date.now() });
+            save(); pm.classList.remove('show'); render();
+            btn.disabled = false; btn.textContent = '发布';
+        });
+
+        // 搜索
+        document.getElementById('searchBtn').addEventListener('click', () => {
+            const q = document.getElementById('searchInput').value.trim().toLowerCase();
+            if (!q) { render(); return; }
+            render(posts.filter(p => p.title.toLowerCase().includes(q) || p.content.toLowerCase().includes(q) || p.tags?.some(t=>t.toLowerCase().includes(q))));
+        });
+        document.getElementById('aiSearchBtn').addEventListener('click', async () => {
+            const q = document.getElementById('searchInput').value.trim();
+            if (!q) return;
+            const btn = document.getElementById('aiSearchBtn');
+            btn.disabled = true; btn.textContent = '搜索中...';
+            try {
+                currentSection = 'all';
+                document.querySelectorAll('.section-btn').forEach(b=>b.classList.remove('active'));
+                document.querySelector('[data-section="all"]').classList.add('active');
+                render(await aiSemanticSearch(q, posts));
+            } catch(e) { alert('搜索失败: '+e.message); }
+            btn.disabled = false; btn.textContent = '🤖 AI搜索';
+        });
+        document.getElementById('searchInput').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('searchBtn').click(); });
+
+        // 版块切换
+        document.getElementById('sectionNav').addEventListener('click', e => {
+            if (!e.target.classList.contains('section-btn')) return;
+            currentSection = e.target.dataset.section;
+            document.querySelectorAll('.section-btn').forEach(b=>b.classList.remove('active'));
+            e.target.classList.add('active');
+            render();
+        });
+
+        // AI总结
+        document.getElementById('summaryBtn').addEventListener('click', async () => {
+            if (currentSection==='all') return;
+            const btn = document.getElementById('summaryBtn');
+            const txt = document.getElementById('summaryText');
+            btn.disabled = true;
+            txt.innerHTML = '<span class="loading-spinner"></span>总结中...';
+            try { txt.textContent = await aiSummarize(currentSection, posts.filter(p=>p.section===currentSection)); }
+            catch(e) { txt.textContent = '失败: '+e.message; }
+            btn.disabled = false;
+        });
+
+        function escapeHtml(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+        function formatTime(ts) { const d=new Date(ts), pad=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+
+        render();
+    </script>
+</body>
+</html>
